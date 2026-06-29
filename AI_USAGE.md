@@ -9,7 +9,7 @@ interested in your judgment.
 
 If yes, briefly:
 
-- **Which tools?** Cursor AI assistant.
-- **Where did they help most?** Rapid diagnosis of flaky Cypress behavior (intercept timing and async command-chain issues), extracting a reusable typed stub helper, and drafting documentation structure (`FINDINGS.md`, `DESIGN.md`, and `SUBMISSION.md` sections).
+- **Which tools?** Copilot.
+- **Where did they help most?** Rapid diagnosis of flaky Cypress behavior (intercept timing and async command-chain issues), extracting a reusable typed stub helper.
 - **What did I accept vs. reject or rewrite?** I accepted suggestions that preserved test intent and improved determinism (network-alias waiting, intercept-before-visit, and app-layer math fix). I rejected approaches that would weaken coverage (deleting assertions or using fixed `cy.wait(ms)` sleeps).
 - **Anything I verified by hand** because I didn't fully trust the output? I manually reviewed each changed code path for correctness (API P&L math, Cypress intercept order, and async assertion flow) and validated that assertions still test user-visible behavior rather than implementation details.
