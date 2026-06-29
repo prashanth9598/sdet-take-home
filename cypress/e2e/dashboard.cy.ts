@@ -1,3 +1,5 @@
+import { stubPortfolios } from "../support/portfolios";
+
 // Portfolio Dashboard — UI tests (Cypress driving the real browser).
 //
 // These exercise the dashboard at "/", using cy.intercept to observe, stub, and
@@ -32,49 +34,36 @@ describe("Portfolio Dashboard", () => {
   });
 
   it("renders mocked portfolios from a stubbed API (component-style)", () => {
-    // We stub GET /api/portfolios so the UI renders fixture data independent of
-    // the backend. BUG: the intercept is registered AFTER cy.visit, so the
-    // request fired during page load is never stubbed — the UI shows the real
-    // seeded data instead of the mock, and this assertion fails. Register the
-    // intercept BEFORE visiting.
+    const listAlias = stubPortfolios([
+      {
+        id: 99,
+        name: "Mocked Fund",
+        cashBalance: 1000,
+        totalValue: 1000,
+        totalPnl: 0,
+        positions: [],
+      },
+    ]);
+
     cy.visit("/");
-    cy.intercept("GET", "/api/portfolios", {
-      statusCode: 200,
-      body: [
-        {
-          id: 99,
-          name: "Mocked Fund",
-          cashBalance: 1000,
-          totalValue: 1000,
-          totalPnl: 0,
-          positions: [],
-        },
-      ],
-    }).as("list");
+    cy.wait(listAlias);
 
     cy.contains('[data-cy="portfolio-name"]', "Mocked Fund");
     cy.get('[data-cy="portfolio"]').should("have.length", 1);
   });
 
   it("creates a portfolio and confirms the saved status", () => {
-    // The create POST resolves after a short delay; the UI shows "Saving…" then
-    // "Saved". BUG: this reads the status text into a variable inside a .then()
-    // (async) but asserts on it synchronously (outside the command chain), so
-    // the assertion runs before the value is set — and before the request has
-    // even resolved. Fix by waiting on the create request (cy.intercept alias)
-    // and asserting inside the Cypress chain — not with a fixed cy.wait sleep.
+    cy.intercept("POST", "/api/portfolios").as("createPortfolio");
     cy.visit("/");
 
     cy.get('[data-cy="name-input"]').type("Tactical Fund C");
     cy.get('[data-cy="cash-input"]').clear().type("15000");
     cy.get('[data-cy="create-submit"]').click();
 
-    let statusText: string | undefined;
-    cy.get('[data-cy="status"]').then(($el) => {
-      statusText = $el.text();
-    });
-
-    // Runs synchronously, before the .then above — statusText is undefined.
-    expect(statusText).to.eq("Saved");
+    cy.wait("@createPortfolio")
+      .its("response.statusCode")
+      .should("eq", 201);
+    cy.get('[data-cy="status"]').should("have.text", "Saved");
+    cy.contains('[data-cy="portfolio-name"]', "Tactical Fund C");
   });
 });
